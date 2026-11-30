@@ -4,6 +4,15 @@ All notable changes for each version of the Ambient Music extension.
 
 ---
 
+## v1.7.1 2026-11-30
+
+### Changed
+
+- Merge pull request #203 from taj54/renovate/eslint-monorepo
+- update dependency eslint to v10.16.0
+- Merge pull request #202 from taj54/renovate/taj54-universal-version-bump-1.x
+- update taj54/universal-version-bump action to v1.7.0
+
 ## v1.7.0 2026-11-27
 
 ### Changed
