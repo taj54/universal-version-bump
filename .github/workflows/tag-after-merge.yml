@@ -106,7 +106,7 @@ jobs:
         if: steps.release_type.outputs.type != 'skip'
         uses: pnpm/action-setup@v6
         with:
-          version: 12.23.0
+          version: 12.25.1
 
       - name: Install dependencies
         if: steps.release_type.outputs.type != 'skip'
