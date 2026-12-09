@@ -3,4 +3,4 @@ minimumReleaseAgeExclude:
   - eslint-config-prettier
 
 overrides:
-  minimatch@10.2.6: 11.0.11
+  minimatch@10.2.6: 11.0.12
