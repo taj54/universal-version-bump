@@ -4,6 +4,15 @@ All notable changes for each version of the Ambient Music extension.
 
 ---
 
+## v1.7.2 2026-12-11
+
+### Changed
+
+- Merge pull request #223 from taj54/renovate/node-26.x
+- update dependency node to v26
+- update workflows to improve release and testing processes
+- add build artifacts for release main
+
 ## v1.7.1 2026-12-11
 
 ### Changed
