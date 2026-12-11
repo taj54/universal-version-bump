@@ -3,10 +3,9 @@ name: Release
 on:
   release:
     types: [published]
-  workflow_dispatch:
 
 permissions:
-  contents: write # required for pushing + uploading release assets
+  contents: write
 
 jobs:
   release:
@@ -17,12 +16,17 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
 
       - name: Set up Git identity
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git remote set-url origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -30,16 +34,22 @@ jobs:
           version: 12.29.0
 
       - name: Install deps
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Build
         run: pnpm run build
 
       - name: Commit build artifacts
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
         run: |
           git add dist -f
-          git commit -m "chore: add build artifacts for release ${{ github.ref_name }}" || echo "No changes to commit"
-          git push origin HEAD:${{ github.ref_name }}
+          if git diff --cached --quiet; then
+            echo "Build artifacts already match the release tag."
+          else
+            git commit -m "chore: add build artifacts for release ${TAG_NAME}"
+            git push --force origin "HEAD:refs/tags/${TAG_NAME}"
+          fi
 
       - name: Upload release artifacts
         uses: softprops/action-gh-release@v3
