@@ -4,6 +4,44 @@ All notable changes for each version of the Ambient Music extension.
 
 ---
 
+## v1.7.1 2026-12-11
+
+### Changed
+
+- Merge pull request #221 from taj54/workflow/tagandrelease
+- Merge branch 'main' into workflow/tagandrelease
+- remove unnecessary newline in tag-after-merge workflow
+- fix
+- update tag and release workflow for improved version handling
+- Merge pull request #220 from taj54/renovate/node-26.x-lockfile
+- update dependency @types/node to v26.6.12
+- Merge pull request #218 from taj54/renovate/minimatch10.2.6-11.x
+- Merge pull request #219 from taj54/renovate/pnpm-12.x
+- Merge pull request #215 from taj54/renovate/typescript-eslint-monorepo
+- update pnpm to v12.29.0
+- update typescript-eslint monorepo to v8.75.0
+- update dependency minimatch@10.2.6 to v11.0.12
+- Merge pull request #217 from taj54/renovate/eslint-config-prettier-10.x-lockfile
+- update dependency eslint-config-prettier to v10.2.0
+- Merge pull request #216 from taj54/renovate/minimatch10.2.6-11.x
+- update dependency minimatch@10.2.6 to v11.0.11
+- Merge pull request #214 from taj54/dependabot/npm_and_yarn/minimatch-11.0.10
+- bump minimatch from 11.0.9 to 11.0.10
+- Merge pull request #213 from taj54/alert-autofix-1
+- Inefficient regular expression
+- Merge pull request #212 from taj54/dependabot/npm_and_yarn/cross-spawn-7.1.2
+- bump cross-spawn from 7.0.6 to 7.1.2
+- Merge pull request #211 from taj54/renovate/pnpm-12.x
+- update pnpm to v12.26.0
+- Merge pull request #208 from taj54/renovate/minimatch10.2.6-11.x
+- Merge pull request #209 from taj54/renovate/pnpm-12.x
+- update pnpm to v12.25.1
+- update dependency minimatch@10.2.6 to v11.0.10
+- Merge pull request #203 from taj54/renovate/eslint-monorepo
+- update dependency eslint to v10.16.0
+- Merge pull request #202 from taj54/renovate/taj54-universal-version-bump-1.x
+- update taj54/universal-version-bump action to v1.7.0
+
 ## v1.7.0 2026-11-27
 
 ### Changed
