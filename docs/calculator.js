@@ -1,20 +1,65 @@
 (function () {
-  const versionPattern =
-    /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
+  function parseVersion(version) {
+    const input = version.trim();
+    if (!input) return null;
+
+    const withoutPrefix = input.startsWith('v') ? input.slice(1) : input;
+
+    let coreAndPre = withoutPrefix;
+    const plusIndex = withoutPrefix.indexOf('+');
+    if (plusIndex !== -1) {
+      const build = withoutPrefix.slice(plusIndex + 1);
+      if (!build) return null;
+      const buildParts = build.split('.');
+      if (buildParts.some((part) => !part || !/^[0-9A-Za-z-]+$/.test(part))) return null;
+      coreAndPre = withoutPrefix.slice(0, plusIndex);
+    }
+
+    let core = coreAndPre;
+    let prerelease = '';
+    const dashIndex = coreAndPre.indexOf('-');
+    if (dashIndex !== -1) {
+      prerelease = coreAndPre.slice(dashIndex + 1);
+      if (!prerelease) return null;
+      core = coreAndPre.slice(0, dashIndex);
+    }
+
+    const coreParts = core.split('.');
+    if (coreParts.length !== 3) return null;
+    if (!coreParts.every((part) => /^(0|[1-9]\d*)$/.test(part))) return null;
+
+    if (prerelease) {
+      const preParts = prerelease.split('.');
+      const isValidPrePart = (part) => {
+        if (!part || !/^[0-9A-Za-z-]+$/.test(part)) return false;
+        if (/^\d+$/.test(part)) return /^(0|[1-9]\d*)$/.test(part);
+        return /[A-Za-z-]/.test(part);
+      };
+      if (preParts.some((part) => !isValidPrePart(part))) return null;
+    }
+
+    return {
+      major: Number(coreParts[0]),
+      minor: Number(coreParts[1]),
+      patch: Number(coreParts[2]),
+      hasPrerelease: Boolean(prerelease),
+    };
+  }
+
   function calculateNextVersion(version, releaseType) {
     if (!['patch', 'minor', 'major'].includes(releaseType)) {
       throw new TypeError('Choose patch, minor, or major.');
     }
 
-    const match = version.trim().match(versionPattern);
-    if (!match) {
+    const parsed = parseVersion(version);
+    if (!parsed) {
       throw new TypeError('Enter a semantic version such as 1.2.3.');
     }
 
-    let major = Number(match[1]);
-    let minor = Number(match[2]);
-    let patch = Number(match[3]);
-    const hasPrerelease = Boolean(match[4]);
+    let major = parsed.major;
+    let minor = parsed.minor;
+    let patch = parsed.patch;
+    const hasPrerelease = parsed.hasPrerelease;
 
     if (![major, minor, patch].every(Number.isSafeInteger)) {
       throw new RangeError('Version numbers must not exceed the safe integer limit.');
