@@ -8,14 +8,24 @@ on:
   workflow_dispatch:
     inputs:
       release_type:
-        description: 'Select version bump type'
+        description: "Select version bump type"
         required: true
-        default: 'patch'
+        default: "patch"
         type: choice
         options:
           - patch
           - minor
           - major
+      dry_run:
+        description: "Preview version bump and changelog without writing files or Git changes"
+        required: false
+        default: true
+        type: boolean
+      git_tag:
+        description: "Create and push a Git tag after the version bump"
+        required: false
+        default: true
+        type: boolean
 
 jobs:
   bump:
@@ -30,8 +40,9 @@ jobs:
         uses: taj54/universal-version-bump@v1.7.5
         with:
           release_type: ${{ inputs.release_type }}
-          dry_run: true
-          target_platform: 'custom'
+          dry_run: ${{ inputs.dry_run }}
+          git_tag: ${{ inputs.git_tag }}
+          target_platform: "custom"
           bump_targets: |
             [
               { "path": "package.json", "variable": "version" }
