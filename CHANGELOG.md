@@ -4,6 +4,47 @@ All notable changes for each version of the Ambient Music extension.
 
 ---
 
+## v1.7.3 2026-12-29
+
+### Changed
+
+- Merge pull request #241 from taj54/renovate/prettier-3.x-lockfile
+- format banner generated timestamp in IST
+- update dependency prettier to v3.10.3
+- migrate bundler from ncc to tsup
+- //github.com/taj54/universal-version-bump
+- switch bundler from ncc to tsup
+- Merge pull request #240 from taj54/renovate/minimatch10.2.6-11.x
+- update dependency minimatch@10.2.6 to v11.0.30
+- Merge pull request #238 from taj54/renovate/minimatch10.2.6-11.x
+- update dependency minimatch@10.2.6 to v11.0.28
+- Merge pull request #236 from taj54/renovate/minimatch10.2.6-11.x
+- Merge pull request #237 from taj54/renovate/pnpm-12.x
+- update pnpm to v12.31.0
+- update dependency minimatch@10.2.6 to v11.0.27
+- Merge pull request #234 from taj54/renovate/typescript-eslint-monorepo
+- Merge pull request #235 from taj54/renovate/minimatch10.2.6-11.x
+- update dependency minimatch@10.2.6 to v11.0.22
+- update typescript-eslint monorepo to v8.77.0
+- Merge pull request #233 from taj54/renovate/minimatch10.2.6-11.x
+- update dependency minimatch@10.2.6 to v11.0.20
+- Merge pull request #232 from taj54/renovate/pnpm-12.x
+- Merge pull request #231 from taj54/renovate/minimatch10.2.6-11.x
+- update pnpm to v12.30.1
+- update dependency minimatch@10.2.6 to v11.0.18
+- Merge pull request #227 from taj54/renovate/eslint-monorepo
+- update dependency eslint to v10.17.0
+- Merge pull request #230 from taj54/renovate/typescript-eslint-monorepo
+- Merge pull request #229 from taj54/renovate/prettier-3.x-lockfile
+- Merge pull request #225 from taj54/renovate/vercel-ncc-0.x-lockfile
+- update typescript-eslint monorepo to v8.76.0
+- update dependency prettier to v3.10.3
+- update dependency @vercel/ncc to v0.45.1
+- Merge pull request #228 from taj54/renovate/minimatch10.2.6-11.x
+- Merge pull request #226 from taj54/renovate/taj54-universal-version-bump-1.x
+- update dependency minimatch@10.2.6 to v11.0.13
+- update taj54/universal-version-bump action to v1.7.2
+
 ## v1.7.2 2026-12-11
 
 ### Changed
