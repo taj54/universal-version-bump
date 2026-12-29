@@ -4,6 +4,17 @@ All notable changes for each version of the Ambient Music extension.
 
 ---
 
+## v1.7.4 2026-12-29
+
+### Added
+
+- add dry_run support and update action tests
+
+### Changed
+
+- beautify output and split service into modules
+- //github.com/taj54/universal-version-bump
+
 ## v1.7.3 2026-12-29
 
 ### Changed
