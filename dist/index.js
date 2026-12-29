@@ -1,12 +1,12 @@
 /**
- * universal-version-bump v1.7.2
+ * universal-version-bump v1.7.3
  * Universal Version Bump
  *
  * Description: A GitHub Action to automatically bump versions across any app (Node, Python, PHP, Docker, etc.)
  * Author: Taj <tajulislamj200@gmail.com>
  * Homepage: https://github.com/taj54/universal-version-bump#readme
  * License: MIT
- * Generated on 29 Dec 2026, 11:14:19 am IST
+ * Generated on 29 Dec 2026, 11:34:00 am IST
  */
 "use strict";
 var __create = Object.create;
@@ -28565,6 +28565,172 @@ var GitService = class {
   }
 };
 
+// src/services/changelog/types.ts
+var SECTION_ORDER = [
+  "breaking",
+  "feat",
+  "fix",
+  "perf",
+  "refactor",
+  "docs",
+  "chore",
+  "other"
+];
+var SECTION_META = {
+  breaking: { title: "Breaking Changes", emoji: "\u{1F4A5}" },
+  feat: { title: "Features", emoji: "\u2728" },
+  fix: { title: "Bug Fixes", emoji: "\u{1F41B}" },
+  perf: { title: "Performance", emoji: "\u26A1" },
+  refactor: { title: "Refactoring", emoji: "\u267B\uFE0F" },
+  docs: { title: "Documentation", emoji: "\u{1F4DA}" },
+  chore: { title: "Chores & Dependencies", emoji: "\u{1F527}" },
+  other: { title: "Other Changes", emoji: "\u{1F4DD}" }
+};
+
+// src/services/changelog/commitParser.ts
+var CONVENTIONAL_RE = /^(feat|fix|perf|refactor|docs|chore|build|ci|style|test)(?:\(([^)]+)\))?(!)?:\s*(.+)$/i;
+var HASH_PREFIX_RE = /^([0-9a-f]{7,40})\s+(.+)$/i;
+function parseCommit(raw) {
+  const trimmed = raw.trim();
+  const hashMatch = trimmed.match(HASH_PREFIX_RE);
+  const hash = hashMatch ? hashMatch[1].slice(0, 7) : void 0;
+  const message = hashMatch ? hashMatch[2].trim() : trimmed;
+  const convMatch = message.match(CONVENTIONAL_RE);
+  if (convMatch) {
+    return {
+      hash,
+      type: convMatch[1].toLowerCase(),
+      scope: convMatch[2]?.trim(),
+      breaking: Boolean(convMatch[3]) || /BREAKING CHANGE/i.test(message),
+      description: convMatch[4].trim()
+    };
+  }
+  const lower = message.toLowerCase();
+  let type = "other";
+  if (lower.startsWith("added") || lower.startsWith("add ")) type = "feat";
+  else if (lower.startsWith("fixed") || lower.startsWith("fix ")) type = "fix";
+  const colonIndex = message.indexOf(":");
+  const description = colonIndex > -1 ? message.slice(colonIndex + 1).trim() : message;
+  return {
+    hash,
+    type,
+    breaking: /BREAKING CHANGE/i.test(message),
+    description
+  };
+}
+function mapTypeToSection(type) {
+  switch (type) {
+    case "feat":
+      return "feat";
+    case "fix":
+      return "fix";
+    case "perf":
+      return "perf";
+    case "refactor":
+      return "refactor";
+    case "docs":
+      return "docs";
+    case "chore":
+    case "build":
+    case "ci":
+      return "chore";
+    default:
+      return "other";
+  }
+}
+
+// src/services/changelog/formatter.ts
+function formatCommitBullet(commit, repoUrl, includeHash) {
+  const scopePrefix = commit.scope ? `**${commit.scope}:** ` : "";
+  const breakingBadge = commit.breaking ? " **(BREAKING)**" : "";
+  let suffix = "";
+  if (includeHash && commit.hash) {
+    suffix = repoUrl ? ` ([${commit.hash}](${repoUrl.replace(/\/+$/, "")}/commit/${commit.hash}))` : ` (\`${commit.hash}\`)`;
+  }
+  return `- ${scopePrefix}${commit.description}${breakingBadge}${suffix}`;
+}
+function renderChangelogRelease(commits, newVersion, options = {}, dateIso = (/* @__PURE__ */ new Date()).toISOString().split("T")[0]) {
+  const cleanVersion = newVersion.replace(/^v/, "");
+  const useEmojis = options.useEmojis ?? true;
+  const includeHash = options.includeCommitHash ?? true;
+  const sections = {
+    breaking: [],
+    feat: [],
+    fix: [],
+    perf: [],
+    refactor: [],
+    docs: [],
+    chore: [],
+    other: []
+  };
+  const seen = /* @__PURE__ */ new Set();
+  for (const rawCommit of commits) {
+    const parsed = parseCommit(rawCommit);
+    if (!parsed.description) continue;
+    const dedupeKey = `${parsed.type}:${parsed.scope ?? ""}:${parsed.description.toLowerCase()}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    const bullet = formatCommitBullet(parsed, options.repoUrl, includeHash);
+    if (parsed.breaking) {
+      sections.breaking.push(bullet);
+    }
+    sections[mapTypeToSection(parsed.type)].push(bullet);
+  }
+  const lines = [`## v${cleanVersion} \u2014 ${dateIso}`];
+  if (options.repoUrl && options.previousVersion) {
+    const prev = options.previousVersion.replace(/^v/, "");
+    const compareUrl = `${options.repoUrl.replace(/\/+$/, "")}/compare/v${prev}...v${cleanVersion}`;
+    lines.push("", `> Full Changelog: [v${prev}...v${cleanVersion}](${compareUrl})`);
+  }
+  let hasEntries = false;
+  for (const key of SECTION_ORDER) {
+    const entries = sections[key];
+    if (entries.length === 0) continue;
+    hasEntries = true;
+    const { title, emoji } = SECTION_META[key];
+    const heading = useEmojis ? `### ${emoji} ${title}` : `### ${title}`;
+    lines.push("", heading, "", ...entries);
+  }
+  if (!hasEntries) {
+    lines.push("", "- No notable changes recorded.");
+  }
+  return `${lines.join("\n")}
+
+`;
+}
+
+// src/services/changelog/document.ts
+var RELEASE_HEADING_RE = /^## v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/m;
+var VERSION_SCAN_RE = /^## v\d+\.\d+\.\d+/m;
+var SEPARATOR = "\n---\n\n";
+var DEFAULT_CHANGELOG_HEADER = "# Changelog\n\nAll notable changes to this project are documented here.\n\n---\n\n";
+function normalizeNewlines(content) {
+  return content.replace(/\r\n/g, "\n");
+}
+function extractReleaseTag(changelogContent) {
+  const match = normalizeNewlines(changelogContent).match(RELEASE_HEADING_RE);
+  return match ? `v${match[1]}` : void 0;
+}
+function hasReleaseVersion(existingChangelog, versionTag) {
+  const escaped = versionTag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^## ${escaped}(?:\\b|\\s)`, "m").test(normalizeNewlines(existingChangelog));
+}
+function insertReleaseContent(existingChangelog, newContent) {
+  const existing = normalizeNewlines(existingChangelog);
+  const incoming = normalizeNewlines(newContent);
+  const headerIndex = existing.indexOf(SEPARATOR);
+  if (headerIndex !== -1) {
+    const header = existing.slice(0, headerIndex + SEPARATOR.length);
+    const afterHeader = existing.slice(headerIndex + SEPARATOR.length);
+    const firstVersionIndex = afterHeader.search(VERSION_SCAN_RE);
+    if (firstVersionIndex !== -1) {
+      return `${header}${incoming}${afterHeader.slice(firstVersionIndex)}`;
+    }
+    return `${header}${incoming}`;
+  }
+  return `${incoming}${existing.trimStart()}`;
+}
+
 // src/services/changelogService.ts
 var ChangelogService = class {
   constructor(fileHandler, gitService, changelogPath = "CHANGELOG.md", changelogMode = "auto") {
@@ -28573,92 +28739,30 @@ var ChangelogService = class {
     this.changelogPath = changelogPath;
     this.changelogMode = changelogMode;
   }
-  /**
-   * Generate a changelog from the given commits.
-   * @param commits The list of commits to include in the changelog.
-   * @param newVersion The new version number.
-   * @returns The generated changelog as a string.
-   */
-  generateChangelog(commits, newVersion) {
-    const changelogDate = (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
-    let changelogContent = `## v${newVersion} ${changelogDate}
-
-`;
-    const categorizedCommits = { Added: [], Changed: [], Fixed: [] };
-    for (const commit of commits) {
-      const commitMessage = commit.split(" ").slice(1).join(" ");
-      const messageParts = commitMessage.split(":");
-      const message = messageParts.length > 1 ? messageParts.slice(1).join(":").trim() : commitMessage;
-      if (commitMessage.startsWith("feat") || commitMessage.startsWith("Added")) {
-        categorizedCommits.Added.push(`- ${message}`);
-      } else if (commitMessage.startsWith("fix") || commitMessage.startsWith("Fixed")) {
-        categorizedCommits.Fixed.push(`- ${message}`);
-      } else {
-        categorizedCommits.Changed.push(`- ${message}`);
-      }
-    }
-    for (const category in categorizedCommits) {
-      if (categorizedCommits[category].length > 0) {
-        changelogContent += `### ${category}
-
-`;
-        changelogContent += categorizedCommits[category].join("\n") + "\n\n";
-      }
-    }
-    return changelogContent;
+  generateChangelog(commits, newVersion, options = {}) {
+    return renderChangelogRelease(commits, newVersion, options);
   }
-  /**
-   * Update the changelog file with the new content.
-   * @param changelogContent The new changelog content to add.
-   */
   async updateChangelog(changelogContent) {
-    const changelogPath = this._getChangelogPath();
     let existingChangelog;
     try {
-      existingChangelog = await this.fileHandler.readFile(changelogPath);
+      existingChangelog = await this.fileHandler.readFile(this.changelogPath);
     } catch (error2) {
       if (error2 instanceof FileNotFoundError) {
         if (this.changelogMode === "fail") {
-          throw new FileNotFoundError(`Changelog file not found at ${changelogPath}`);
+          throw new FileNotFoundError(`Changelog file not found at ${this.changelogPath}`);
         }
-        existingChangelog = "# Changelog\n\n---\n\n";
+        existingChangelog = DEFAULT_CHANGELOG_HEADER;
       } else {
         throw error2;
       }
     }
-    const versionMatch = changelogContent.match(/## v(\d+\.\d+\.\d+)/);
-    if (versionMatch) {
-      const newVersion = versionMatch[0];
-      if (this._versionExistsInChangelog(existingChangelog, newVersion)) {
-        info(`Changelog for version ${newVersion} already exists. Skipping.`);
-        return;
-      }
+    const versionTag = extractReleaseTag(changelogContent);
+    if (versionTag && hasReleaseVersion(existingChangelog, versionTag)) {
+      info(`Changelog for ${versionTag} already exists. Skipping.`);
+      return;
     }
-    const updatedChangelog = this._insertChangelogContent(existingChangelog, changelogContent);
-    await this.fileHandler.writeFile(changelogPath, updatedChangelog);
-  }
-  _getChangelogPath() {
-    return this.changelogPath;
-  }
-  _versionExistsInChangelog(existingChangelog, newVersion) {
-    return existingChangelog.includes(newVersion);
-  }
-  _insertChangelogContent(existingChangelog, changelogContent) {
-    const separator = "\n---\n\n";
-    const headerIndex = existingChangelog.indexOf(separator);
-    if (headerIndex !== -1) {
-      const header = existingChangelog.substring(0, headerIndex + separator.length);
-      const contentAfterHeader = existingChangelog.substring(headerIndex + separator.length);
-      const firstVersionIndex = contentAfterHeader.search(/## v\d+\.\d+\.\d+/);
-      if (firstVersionIndex !== -1) {
-        const oldChangelog = contentAfterHeader.substring(firstVersionIndex);
-        return header + changelogContent + oldChangelog;
-      } else {
-        return header + changelogContent;
-      }
-    } else {
-      return changelogContent + existingChangelog;
-    }
+    const updatedChangelog = insertReleaseContent(existingChangelog, changelogContent);
+    await this.fileHandler.writeFile(this.changelogPath, updatedChangelog);
   }
 };
 
@@ -28712,7 +28816,7 @@ var UpdaterRegistry = class {
 var DRY_RUN = getBooleanInput("dry_run", { required: false });
 var RELEASE_TYPE = getInput("release_type") || "patch";
 var TARGET_PLATFORM = getInput("target_platform");
-var GIT_TAG = getInput("git_tag") === "true";
+var GIT_TAG = getBooleanInput("git_tag", { required: false });
 var TARGET_PATH = getInput("target_path") || ".";
 var CHANGELOG_PATH = getInput("changelog_path") || "CHANGELOG.md";
 var CHANGELOG_MODE = getInput("changelog_mode") || "auto";
