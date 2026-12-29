@@ -6,7 +6,7 @@
  * Author: Taj <tajulislamj200@gmail.com>
  * Homepage: https://github.com/taj54/universal-version-bump#readme
  * License: MIT
- * Generated on Tue, 29 Dec 2026 05:02:06 GMT
+ * Generated on 29 Dec 2026, 10:39:13 am IST
  */
 "use strict";
 var __create = Object.create;

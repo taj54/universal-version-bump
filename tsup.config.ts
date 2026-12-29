@@ -1,6 +1,12 @@
 import { defineConfig } from 'tsup';
 import pkg from './package.json' with { type: 'json' };
 
+const generatedAtIST = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  dateStyle: 'medium',
+  timeStyle: 'long',
+}).format(new Date());
+
 const bannerText = `/**
  * ${pkg.name} v${pkg.version}
  * ${pkg.displayName || pkg.name}
@@ -9,7 +15,7 @@ const bannerText = `/**
  * Author: ${pkg.author?.name || 'Unknown'} <${pkg.author?.email || 'Unknown'}>
  * Homepage: ${pkg.homepage || 'Unknown'}
  * License: ${pkg.license || 'MIT'}
- * Generated on ${new Date().toUTCString()}
+ * Generated on ${generatedAtIST}
  */`;
 
 export default defineConfig({
