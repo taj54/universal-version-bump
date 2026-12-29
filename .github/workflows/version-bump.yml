@@ -19,12 +19,12 @@ on:
       dry_run:
         description: "Preview version bump and changelog without writing files or Git changes"
         required: false
-        default: true
+        default: false
         type: boolean
       git_tag:
         description: "Create and push a Git tag after the version bump"
         required: false
-        default: true
+        default: false
         type: boolean
 
 jobs:
