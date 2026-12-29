@@ -5,11 +5,12 @@
   "description": "A GitHub Action to automatically bump versions across any app (Node, Python, PHP, Docker, etc.)",
   "main": "dist/index.js",
   "scripts": {
-    "build": "pnpm exec ts-node  scripts/build.ts",
-    "test": "vitest --config vitest.config.mts ",
-    "lint": "eslint . --ext .ts",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest --config vitest.config.mts",
     "format": "prettier --write .",
-    "prepare": "pnpm lint --fix && pnpm format && pnpm build "
+    "format:check": "prettier --check .",
+    "prepare": "pnpm format && pnpm build"
   },
   "keywords": [
     "actions",
@@ -37,22 +38,13 @@
     "semver": "^7.8.6"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.7",
-    "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.6",
     "@types/semver": "^7.8.0",
-    "@typescript-eslint/eslint-plugin": "^8.73.0",
-    "@typescript-eslint/parser": "^8.73.0",
-    "@vercel/ncc": "^0.45.0",
     "@vitest/coverage-v8": "^5.1.1",
     "@vitest/ui": "5.1.2",
-    "eslint": "^10.15.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.7",
     "prettier": "^3.10.1",
-    "ts-node": "^10.9.2",
+    "tsup": "^9.0.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.73.0",
     "vitest": "^5.1.1",
     "yaml": "^2.9.1"
   }

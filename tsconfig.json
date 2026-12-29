@@ -4,13 +4,12 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "outDir": "dist",
-    "rootDir": ".",
-    "esModuleInterop": true,
+    "rootDir": "src",
     "forceConsistentCasingInFileNames": true,
     "strict": true,
     "skipLibCheck": true,
-    "types": ["node", "vitest/globals"]
+    "types": ["node"]
   },
   "include": ["src"],
-  "exclude": ["node_modules", "dist", "tests", "scripts"]
+  "exclude": ["node_modules", "dist", "tests"]
 }
