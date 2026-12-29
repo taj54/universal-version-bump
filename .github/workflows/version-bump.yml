@@ -27,9 +27,10 @@ jobs:
           fetch-depth: 0
 
       - name: Universal Version Bump
-        uses: taj54/universal-version-bump@v1.7.3
+        uses: taj54/universal-version-bump@v1.7.5
         with:
           release_type: ${{ inputs.release_type }}
+          dry_run: true
           target_platform: 'custom'
           bump_targets: |
             [
