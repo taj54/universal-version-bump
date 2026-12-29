@@ -4,6 +4,16 @@ All notable changes for each version of the Ambient Music extension.
 
 ---
 
+## v1.7.6 — 2026-12-29
+
+### ✨ Features
+
+- **workflow:** expose dry_run and git_tag as boolean dispatch inputs (`f4a78de`)
+
+### 🔧 Chores & Dependencies
+
+- dry run enabled (`d3b1f94`)
+
 ## v1.7.4 2026-12-29
 
 ### Added
