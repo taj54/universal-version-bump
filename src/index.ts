@@ -8,6 +8,7 @@ import {
   InvalidManifestError,
 } from './errors';
 import {
+  DRY_RUN,
   RELEASE_TYPE,
   TARGET_PLATFORM,
   GIT_TAG,
@@ -49,6 +50,7 @@ export async function run() {
     const releaseType = RELEASE_TYPE;
     const targetPlatform = TARGET_PLATFORM;
     const bumpTargets = BUMP_TARGETS;
+    const dryRun = DRY_RUN;
 
     const { updaterService, gitService, changelogService } = await initializeServices();
 
@@ -59,10 +61,25 @@ export async function run() {
     const version = updaterService.updateVersion(platform, releaseType, bumpTargets);
     core.setOutput('new_version', version);
 
-    // Generate and update changelog
+    // Generate changelog preview
     const latestTag = await gitService.getLatestTag();
     const commits = await gitService.getCommitsSinceTag(latestTag);
     const changelogContent = changelogService.generateChangelog(commits, version);
+
+    if (dryRun) {
+      core.info(`[dry-run] Computed version: ${version}`);
+      core.info(`[dry-run] Would update changelog at: ${CHANGELOG_PATH}`);
+      core.startGroup('[dry-run] Changelog preview');
+      core.info(changelogContent);
+      core.endGroup();
+      core.info(`[dry-run] Would create release branch and PR for v${version}`);
+      if (GIT_TAG) {
+        core.info(`[dry-run] Would create and push tag for v${version}`);
+      }
+      return;
+    }
+
+    // Update changelog
     await changelogService.updateChangelog(changelogContent);
 
     // Git Commit & Tag
@@ -81,7 +98,6 @@ export async function run() {
     handleError(error);
   }
 }
-
 function handleError(error: unknown) {
   if (error instanceof PlatformDetectionError) {
     core.setFailed(`Platform detection failed: ${error.message}`);

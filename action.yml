@@ -6,6 +6,10 @@ branding:
   color: 'blue'
 
 inputs:
+  dry_run:
+    description: 'Preview version bump and changelog without writing files or mutating Git'
+    required: false
+    default: 'false'
   release_type:
     description: 'Select the version bump type (patch, minor, major)'
     required: true

@@ -6,7 +6,7 @@
  * Author: Taj <tajulislamj200@gmail.com>
  * Homepage: https://github.com/taj54/universal-version-bump#readme
  * License: MIT
- * Generated on 29 Dec 2026, 10:39:13 am IST
+ * Generated on 29 Dec 2026, 11:14:19 am IST
  */
 "use strict";
 var __create = Object.create;
@@ -22725,6 +22725,9 @@ function issueCommand(command, properties, message) {
   const cmd = new Command(command, properties, message);
   process.stdout.write(cmd.toString() + os.EOL);
 }
+function issue(name, message = "") {
+  issueCommand(name, {}, message);
+}
 var CMD_STRING = "::";
 var Command = class {
   constructor(command, properties, message) {
@@ -23873,6 +23876,17 @@ function getInput(name, options) {
   }
   return val.trim();
 }
+function getBooleanInput(name, options) {
+  const trueValue = ["true", "True", "TRUE"];
+  const falseValue = ["false", "False", "FALSE"];
+  const val = getInput(name, options);
+  if (trueValue.includes(val))
+    return true;
+  if (falseValue.includes(val))
+    return false;
+  throw new TypeError(`Input does not meet YAML 1.2 "Core Schema" specification: ${name}
+Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
+}
 function setOutput(name, value) {
   const filePath = process.env["GITHUB_OUTPUT"] || "";
   if (filePath) {
@@ -23893,6 +23907,12 @@ function error(message, properties = {}) {
 }
 function info(message) {
   process.stdout.write(message + os5.EOL);
+}
+function startGroup(name) {
+  issue("group", name);
+}
+function endGroup() {
+  issue("endgroup");
 }
 
 // src/updaters/customUpdater.ts
@@ -28689,6 +28709,7 @@ var UpdaterRegistry = class {
 };
 
 // src/config/index.ts
+var DRY_RUN = getBooleanInput("dry_run", { required: false });
 var RELEASE_TYPE = getInput("release_type") || "patch";
 var TARGET_PLATFORM = getInput("target_platform");
 var GIT_TAG = getInput("git_tag") === "true";
@@ -28729,6 +28750,7 @@ async function run() {
     const releaseType = RELEASE_TYPE;
     const targetPlatform = TARGET_PLATFORM;
     const bumpTargets = BUMP_TARGETS;
+    const dryRun = DRY_RUN;
     const { updaterService, gitService, changelogService } = await initializeServices();
     const platform2 = updaterService.getPlatform(targetPlatform);
     info(`Detected platform: ${platform2}`);
@@ -28738,6 +28760,18 @@ async function run() {
     const latestTag = await gitService.getLatestTag();
     const commits = await gitService.getCommitsSinceTag(latestTag);
     const changelogContent = changelogService.generateChangelog(commits, version);
+    if (dryRun) {
+      info(`[dry-run] Computed version: ${version}`);
+      info(`[dry-run] Would update changelog at: ${CHANGELOG_PATH}`);
+      startGroup("[dry-run] Changelog preview");
+      info(changelogContent);
+      endGroup();
+      info(`[dry-run] Would create release branch and PR for v${version}`);
+      if (GIT_TAG) {
+        info(`[dry-run] Would create and push tag for v${version}`);
+      }
+      return;
+    }
     await changelogService.updateChangelog(changelogContent);
     const gitTag = GIT_TAG;
     await gitService.configureGitUser();

@@ -10,22 +10,23 @@ import {
   InvalidManifestError,
 } from '../src/errors';
 
+const mockConfig = vi.hoisted(() => ({
+  RELEASE_TYPE: 'patch',
+  TARGET_PLATFORM: 'node',
+  GIT_TAG: true,
+  TARGET_PATH: './',
+  CHANGELOG_PATH: 'CHANGELOG.md',
+  CHANGELOG_MODE: 'auto',
+  BUMP_TARGETS: '[]',
+  DRY_RUN: false,
+}));
+
 // Mock all external dependencies
 vi.mock('@actions/core');
 vi.mock('../src/services');
 vi.mock('../src/registry');
 vi.mock('../src/utils');
-vi.mock('../src/config', async (importOriginal) => {
-  const actual = await importOriginal();
-  return {
-    ...actual,
-    RELEASE_TYPE: 'patch',
-    TARGET_PLATFORM: 'node',
-    GIT_TAG: true,
-    TARGET_PATH: './',
-    BUMP_TARGETS: '[]',
-  };
-});
+vi.mock('../src/config', () => mockConfig);
 
 // Mock process.chdir
 const chdirSpy = vi.spyOn(process, 'chdir').mockImplementation(() => {});
@@ -38,8 +39,19 @@ describe('Main Action Logic', () => {
   let mockFileHandler: vi.Mocked<FileHandler>;
 
   beforeEach(() => {
-    // Reset mocks before each test
     vi.clearAllMocks();
+    chdirSpy.mockImplementation(() => {});
+
+    Object.assign(mockConfig, {
+      RELEASE_TYPE: 'patch',
+      TARGET_PLATFORM: 'node',
+      GIT_TAG: true,
+      TARGET_PATH: './',
+      CHANGELOG_PATH: 'CHANGELOG.md',
+      CHANGELOG_MODE: 'auto',
+      BUMP_TARGETS: '[]',
+      DRY_RUN: false,
+    });
 
     mockUpdaterService = {
       getPlatform: vi.fn(),
@@ -62,20 +74,19 @@ describe('Main Action Logic', () => {
     } as unknown as vi.Mocked<UpdaterRegistry>;
     mockFileHandler = {} as vi.Mocked<FileHandler>;
 
-    // Mock implementations for services
-    (UpdaterService as unknown as vi.Mock).mockImplementation(function () {
+    vi.mocked(UpdaterService).mockImplementation(function () {
       return mockUpdaterService;
     });
-    (GitService as unknown as vi.Mock).mockImplementation(function () {
+    vi.mocked(GitService).mockImplementation(function () {
       return mockGitService;
     });
-    (ChangelogService as unknown as vi.Mock).mockImplementation(function () {
+    vi.mocked(ChangelogService).mockImplementation(function () {
       return mockChangelogService;
     });
-    (UpdaterRegistry as unknown as vi.Mock).mockImplementation(function () {
+    vi.mocked(UpdaterRegistry).mockImplementation(function () {
       return mockUpdaterRegistry;
     });
-    (FileHandler as unknown as vi.Mock).mockImplementation(function () {
+    vi.mocked(FileHandler).mockImplementation(function () {
       return mockFileHandler;
     });
 
@@ -88,18 +99,19 @@ describe('Main Action Logic', () => {
     mockChangelogService.generateChangelog.mockReturnValue('Changelog content');
     mockChangelogService.updateChangelog.mockResolvedValue(undefined);
     mockGitService.configureGitUser.mockResolvedValue(undefined);
-    mockGitService.createReleaseBranch.mockResolvedValue(null); // No branch by default
+    (mockGitService.createReleaseBranch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
+      null,
+    );
     mockGitService.createPullRequest.mockResolvedValue('pr_url');
     mockGitService.createAndPushTag.mockResolvedValue(undefined);
-    (safeParseJSON as vi.Mock).mockReturnValue([]); // Default empty bump targets
+    vi.mocked(safeParseJSON).mockReturnValue([]);
   });
 
   afterEach(() => {
-    vi.restoreAllMocks();
+    vi.clearAllMocks();
   });
 
   it('should run successfully and perform all steps', async () => {
-    // Import the module to run the `run()` function
     const { run } = await import('../src/index');
     await run();
 
@@ -123,7 +135,9 @@ describe('Main Action Logic', () => {
   });
 
   it('should create a release branch and PR if createReleaseBranch returns a branch name', async () => {
-    mockGitService.createReleaseBranch.mockResolvedValue('release/1.0.1');
+    (mockGitService.createReleaseBranch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
+      'release/1.0.1',
+    );
 
     const { run } = await import('../src/index');
     await run();
@@ -135,23 +149,51 @@ describe('Main Action Logic', () => {
   });
 
   it('should not create a tag if GIT_TAG is false', async () => {
-    vi.doMock('../src/config', async (importOriginal) => {
-      const actual = await importOriginal();
-      return {
-        ...actual,
-        GIT_TAG: false,
-      };
-    });
+    mockConfig.GIT_TAG = false;
 
-    // Re-import to apply the new mock for GIT_TAG
-    vi.resetModules();
     const { run } = await import('../src/index');
     await run();
 
     expect(mockGitService.createAndPushTag).not.toHaveBeenCalled();
   });
 
-  it('should handle PlatformDetectionError', async () => {
+  it('should preview changes without mutating changelog or git when DRY_RUN is true', async () => {
+    mockConfig.DRY_RUN = true;
+
+    const { run } = await import('../src/index');
+    await run();
+
+    expect(core.setOutput).toHaveBeenCalledWith('new_version', '1.0.1');
+    expect(mockChangelogService.generateChangelog).toHaveBeenCalledWith(
+      ['feat: initial commit'],
+      '1.0.1',
+    );
+    expect(core.info).toHaveBeenCalledWith('[dry-run] Computed version: 1.0.1');
+    expect(core.info).toHaveBeenCalledWith('[dry-run] Would update changelog at: CHANGELOG.md');
+    expect(core.info).toHaveBeenCalledWith('[dry-run] Would create and push tag for v1.0.1');
+
+    expect(mockChangelogService.updateChangelog).not.toHaveBeenCalled();
+    expect(mockGitService.configureGitUser).not.toHaveBeenCalled();
+    expect(mockGitService.createReleaseBranch).not.toHaveBeenCalled();
+    expect(mockGitService.createPullRequest).not.toHaveBeenCalled();
+    expect(mockGitService.createAndPushTag).not.toHaveBeenCalled();
+    expect(core.setFailed).not.toHaveBeenCalled();
+  });
+
+  it('should omit tag preview log in DRY_RUN mode when GIT_TAG is false', async () => {
+    mockConfig.DRY_RUN = true;
+    mockConfig.GIT_TAG = false;
+
+    const { run } = await import('../src/index');
+    await run();
+
+    expect(core.info).not.toHaveBeenCalledWith('[dry-run] Would create and push tag for v1.0.1');
+    expect(mockChangelogService.updateChangelog).not.toHaveBeenCalled();
+    expect(mockGitService.createAndPushTag).not.toHaveBeenCalled();
+    expect(core.setFailed).not.toHaveBeenCalled();
+  });
+
+it('should handle PlatformDetectionError', async () => {
     mockUpdaterService.getPlatform.mockImplementation(() => {
       throw new PlatformDetectionError('No platform detected');
     });
@@ -159,7 +201,7 @@ describe('Main Action Logic', () => {
     const { run } = await import('../src/index');
     await run();
 
-    expect(core.setFailed).toHaveBeenCalledWith('No platform detected');
+    expect(core.setFailed).toHaveBeenCalledWith('Platform detection failed: No platform detected');
   });
 
   it('should handle VersionBumpError', async () => {
@@ -170,7 +212,7 @@ describe('Main Action Logic', () => {
     const { run } = await import('../src/index');
     await run();
 
-    expect(core.setFailed).toHaveBeenCalledWith('Failed to bump version');
+    expect(core.setFailed).toHaveBeenCalledWith('Version bump failed: Failed to bump version');
   });
 
   it('should handle FileNotFoundError', async () => {
@@ -181,7 +223,7 @@ describe('Main Action Logic', () => {
     const { run } = await import('../src/index');
     await run();
 
-    expect(core.setFailed).toHaveBeenCalledWith('File not found');
+    expect(core.setFailed).toHaveBeenCalledWith('File not found: File not found');
   });
 
   it('should handle InvalidManifestError', async () => {
@@ -191,9 +233,9 @@ describe('Main Action Logic', () => {
     const { run } = await import('../src/index');
     await run();
 
-    expect(core.setFailed).toHaveBeenCalledWith('Invalid JSON');
+    expect(core.setFailed).toHaveBeenCalledWith('Invalid manifest: Invalid JSON');
   });
-
+  
   it('should handle generic Error', async () => {
     mockGitService.configureGitUser.mockImplementation(() => {
       throw new Error('Generic error occurred');
